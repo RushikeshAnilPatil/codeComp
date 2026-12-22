@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { localStorageProvider } from './services/localStorageProvider';
 import type { MatchRecord, PlayerProfile } from './services/dataProvider';
 import type { Challenge } from './types/challenge';
+import { AuthProvider, POST_AUTH_REDIRECT_KEY, useAuth } from './contexts/AuthContext';
 import { Header, type RoutePath } from './components/Header';
 import { HomePage, type DuelLaunchConfig } from './pages/HomePage';
 import { ArenaPage } from './pages/ArenaPage';
@@ -9,6 +11,8 @@ import { BlitzPage } from './pages/BlitzPage';
 import { DojoPage } from './pages/DojoPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { CreateRoomPage } from './pages/CreateRoomPage';
+import { MultiplayerRoomPage } from './pages/MultiplayerRoomPage';
 import { isSfxMuted, setSfxMuted } from './utils/audio';
 import { decodeChallengePayload } from './utils/challengeLink';
 import { evaluateNewBadges } from './utils/progression';
@@ -21,6 +25,18 @@ function getInitialRouteFromLocation(): {
     return { route: '/', challengeConfig: null };
   }
   const { pathname, search, hash } = window.location;
+  if (pathname === '/auth/callback') {
+    return { route: '/auth/callback', challengeConfig: null };
+  }
+  if (pathname === '/multiplayer/create') {
+    return { route: '/multiplayer/create', challengeConfig: null };
+  }
+  if (pathname.startsWith('/room/')) {
+    const code = pathname.slice(6).split('/')[0].toUpperCase();
+    if (code) {
+      return { route: `/room/${code}`, challengeConfig: null };
+    }
+  }
   if (pathname === '/challenge' || search.includes('data=') || hash.includes('challenge=')) {
     const decoded = decodeChallengePayload(search || hash);
     if (decoded) {
@@ -40,14 +56,40 @@ function getInitialRouteFromLocation(): {
   return { route: match === '/play' ? '/' : match, challengeConfig: null };
 }
 
-export default function App() {
+function AuthCallbackHandler({ onDone }: { onDone: (target: RoutePath) => void }) {
+  const { loading } = useAuth();
+  useEffect(() => {
+    if (loading) return;
+    let target: RoutePath = '/';
+    try {
+      const saved = sessionStorage.getItem(POST_AUTH_REDIRECT_KEY);
+      if (saved && saved.startsWith('/')) {
+        target = saved as RoutePath;
+        sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    onDone(target);
+  }, [loading, onDone]);
+
+  return (
+    <div className="panel rounded-2xl p-10 text-center max-w-md mx-auto mt-10 space-y-2">
+      <Loader2 className="w-7 h-7 animate-spin text-sky-400 mx-auto" />
+      <div className="font-display font-bold text-lg">Completing Google Sign-In...</div>
+      <div className="text-xs text-muted">Returning you to the arena.</div>
+    </div>
+  );
+}
+
+function CodeCompApp() {
   const [profile, setProfile] = useState<PlayerProfile>(() => localStorageProvider.loadProfile());
   const [initial] = useState(() => getInitialRouteFromLocation());
   const [route, setRoute] = useState<RoutePath>(initial.route);
   const [activeDuel, setActiveDuel] = useState<DuelLaunchConfig | null>(initial.challengeConfig);
+  const [roomNotice, setRoomNotice] = useState<string | null>(null);
   const [muted, setMuted] = useState<boolean>(() => isSfxMuted());
 
-  // Apply dark/light theme class
   useEffect(() => {
     const root = document.documentElement;
     if (profile.theme === 'dark') {
@@ -59,7 +101,6 @@ export default function App() {
     }
   }, [profile.theme]);
 
-  // Listen to browser back/forward
   useEffect(() => {
     const onPop = () => {
       const next = getInitialRouteFromLocation();
@@ -210,6 +251,8 @@ export default function App() {
     });
   };
 
+  const roomCodeMatch = route.startsWith('/room/') ? route.slice(6) : null;
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header
@@ -224,6 +267,36 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 sm:py-7">
+        {route === '/auth/callback' && (
+          <AuthCallbackHandler onDone={(target) => navigate(target)} />
+        )}
+
+        {route === '/multiplayer/create' && (
+          <CreateRoomPage
+            onRoomCreated={(code, notice) => {
+              setRoomNotice(notice ?? null);
+              navigate(`/room/${code}`);
+            }}
+            onBack={() => navigate('/')}
+          />
+        )}
+
+        {roomCodeMatch && (
+          <MultiplayerRoomPage
+            roomCode={roomCodeMatch}
+            initialNotice={roomNotice}
+            onExit={() => {
+              setRoomNotice(null);
+              navigate('/');
+            }}
+            onNavigateCreate={() => {
+              setRoomNotice(null);
+              navigate('/multiplayer/create');
+            }}
+            onNavigateLeaderboard={() => navigate('/leaderboard')}
+          />
+        )}
+
         {route === '/' && (
           <HomePage
             profile={profile}
@@ -298,5 +371,13 @@ export default function App() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <CodeCompApp />
+    </AuthProvider>
   );
 }

@@ -37,8 +37,9 @@ export function HomePage({
 }: {
   profile: PlayerProfile;
   onStartDuel: (config: DuelLaunchConfig) => void;
-  onNavigate: (path: '/blitz' | '/dojo' | '/leaderboard' | '/profile') => void;
+  onNavigate: (path: '/blitz' | '/dojo' | '/leaderboard' | '/profile' | '/multiplayer/create' | `/room/${string}`) => void;
 }) {
+  const [roomCodeInput, setRoomCodeInput] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('mixed');
   const [difficulty, setDifficulty] = useState<DifficultySelection>('medium');
   const [rivalId, setRivalId] = useState<string>('null-pointer');
@@ -293,6 +294,48 @@ export function HomePage({
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live 10-Player Multiplayer Banner */}
+      <section className="rounded-2xl p-5 sm:p-6 border border-fuchsia-500/35 bg-gradient-to-br from-fuchsia-500/15 via-sky-500/10 to-[var(--bg-surface)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 text-fuchsia-300 text-xs font-extrabold uppercase tracking-wider">
+            <Users className="w-4 h-4" /> Live 10-Player Arena • AI Powered
+          </div>
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold">
+            Host or Join a Real-Time Campus Battle
+          </h2>
+          <p className="text-xs sm:text-sm text-muted">
+            Pick any topic — Gemini AI generates original LeetCode &amp; HackerRank-style questions ramping from Easy to Hard with Google Login, anti-cheat server grading, and global ratings.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('/multiplayer/create')}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-slate-950 font-extrabold text-sm cursor-pointer transition"
+          >
+            <Users className="w-4 h-4" /> Create Match
+          </button>
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              value={roomCodeInput}
+              onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+              placeholder="CODE"
+              className="w-24 rounded-xl panel-elevated px-3 py-2.5 text-xs font-mono-code font-bold tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-fuchsia-400"
+            />
+            <button
+              type="button"
+              disabled={roomCodeInput.length < 4}
+              onClick={() => onNavigate(`/room/${roomCodeInput}`)}
+              className="px-4 py-2.5 rounded-xl panel hover:border-fuchsia-400/70 font-bold text-xs cursor-pointer disabled:opacity-40"
+            >
+              Join
+            </button>
           </div>
         </div>
       </section>

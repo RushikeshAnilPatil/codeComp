@@ -6,6 +6,7 @@ Zero backend required. Zero environment variables required. 100% Vercel-ready st
 
 ## Features
 
+- **Live 10-Player Real-Time Arena (Supabase + Gemini AI):** Google Login, persistent profiles, Elo-style campus ratings, anti-cheat server-side grading (`room_question_secrets` + `SECURITY DEFINER` RPCs), and original AI-generated LeetCode/HackerRank-style questions ramping Easy → Hard.
 - **1v1 Code Duel:** Fighter HUD with animated HP bars, streak multipliers, critical hits, Boss/Sudden Death rounds (1.5x damage), and earned power-ups (`50/50 Scan`, `Time Freeze`, `Shield`).
 - **Daily Campus Blitz:** Deterministic 8-question gauntlet seeded from the current IST date (`Asia/Kolkata`) with live countdown to midnight IST.
 - **60s Bug Hunt & Output Race:** Rapid-fire arcade sprint focused on buggy lines and output tracing.
@@ -35,6 +36,10 @@ npm run validate:subjects   # Audits subject registry, IDs, answers & bug-hunt l
 npm run typecheck           # Strict TypeScript check
 npm run build               # Production Vite bundle into dist/
 ```
+
+## Supabase, Google Login & Gemini AI Setup
+
+Solo modes work immediately with **zero environment variables**. To enable Google Login, global rankings, 10-player real-time rooms, and AI-generated questions, follow [SUPABASE_SETUP.md](./SUPABASE_SETUP.md).
 
 ## Deploy to Vercel
 
